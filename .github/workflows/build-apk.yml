@@ -23,7 +23,20 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Siapkan kunci tanda tangan
+        env:
+          GAJIAN_KEYSTORE: ${{ secrets.GAJIAN_KEYSTORE }}
+        run: |
+          if [ -z "$GAJIAN_KEYSTORE" ]; then
+            echo "::error::Secret GAJIAN_KEYSTORE belum diisi. APK tanpa kunci tetap tidak bisa menimpa versi lama."
+            exit 1
+          fi
+          echo "$GAJIAN_KEYSTORE" | base64 -d > "$RUNNER_TEMP/gajian-release.jks"
+          echo "GAJIAN_KEYSTORE_FILE=$RUNNER_TEMP/gajian-release.jks" >> "$GITHUB_ENV"
+
       - name: Build APK
+        env:
+          GAJIAN_KEY_PASSWORD: ${{ secrets.GAJIAN_KEY_PASSWORD }}
         run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Rename APK
@@ -37,7 +50,7 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.${{ github.run_number }}
-          name: Gajian v1.1.${{ github.run_number }}
+          tag_name: v1.2.${{ github.run_number }}
+          name: Gajian v1.2.${{ github.run_number }}
           files: Gajian.apk
           make_latest: true

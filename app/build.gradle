@@ -10,14 +10,26 @@ android {
         applicationId 'com.dpktech.gajian'
         minSdk 24
         targetSdk 34
-        versionCode 2
-        versionName '1.1'
+        versionCode 3
+        versionName '1.2'
+    }
+
+    signingConfigs {
+        release {
+            def ks = System.getenv('GAJIAN_KEYSTORE_FILE')
+            if (ks != null && file(ks).exists()) {
+                storeFile file(ks)
+                storePassword System.getenv('GAJIAN_KEY_PASSWORD')
+                keyAlias 'gajian'
+                keyPassword System.getenv('GAJIAN_KEY_PASSWORD')
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.release.storeFile != null ? signingConfigs.release : signingConfigs.debug
         }
     }
 
