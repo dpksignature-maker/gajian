@@ -148,6 +148,8 @@ nav.tabs button.on{color:var(--teal)}
           <a class="btn wa" id="sendWa" target="_blank" rel="noopener" href="#" style="text-decoration:none;display:inline-flex;align-items:center">Kirim JPG + teks ke WhatsApp</a>
         </div>
         <p class="note" id="waNote"></p>
+        <div class="row" id="waAlt" style="margin-top:8px;display:none"><button class="btn" id="waShare">Bagikan manual</button><button class="btn" id="waText">Kirim teks saja</button></div>
+        <p class="note" id="waAltNote" style="display:none">WhatsApp tidak terbuka? Pakai <b>Bagikan manual</b> lalu pilih WhatsApp dan kontaknya.</p>
       </div>
       <div class="prev"><img id="prevImg" alt="Pratinjau slip gaji"></div>
     </div>
@@ -364,7 +366,7 @@ function waMsg(d){const L=[];const head=(co.pesan||'').replace(/\{nama\}/g,d.e.n
  return L.join('\n')}
 const waUrl=d=>'https://wa.me/'+normWa(d.e.wa)+'?text='+encodeURIComponent(waMsg(d));
 $('#sendWa').addEventListener('click',ev=>{draw();const d=data();if(normWa(d.e.wa).length<10){ev.preventDefault();toast('Karyawan belum punya nomor WhatsApp');return}
- if(window.Android){ev.preventDefault();try{Android.sendWa(cv.toDataURL('image/jpeg',.92),fname(d),normWa(d.e.wa),waMsg(d))}catch(e){toast('Gagal membuka WhatsApp')}return}
+ if(window.Android){ev.preventDefault();toast('Menyiapkan slip…');setTimeout(()=>{try{Android.sendWa(cv.toDataURL('image/jpeg',.92),fname(d),normWa(d.e.wa),waMsg(d))}catch(e){toast('Gagal membuka WhatsApp: '+e.message)}},30);return}
  $('#sendWa').href=waUrl(d);
  let copied=false;
  try{if(navigator.clipboard&&window.ClipboardItem){const png=new Promise(r=>cv.toBlob(r,'image/png'));navigator.clipboard.write([new ClipboardItem({'image/png':png})]).then(()=>{copied=true}).catch(()=>{})}}catch(e){}
@@ -381,6 +383,9 @@ function show(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggl
 document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 
 setPay('s',{metode:'transfer'});setPay('e',{metode:'transfer'});fillCo();renderEmps();fillDefaults();
+if(window.Android){$('#waAlt').style.display='flex';$('#waAltNote').style.display='block';
+ $('#waShare').onclick=()=>{draw();const d=data();try{Android.shareImage(cv.toDataURL('image/jpeg',.92),fname(d),waMsg(d))}catch(e){toast('Gagal membagikan: '+e.message)}};
+ $('#waText').onclick=()=>{draw();const d=data();if(normWa(d.e.wa).length<10){toast('Karyawan belum punya nomor WhatsApp');return}try{Android.openUrl(waUrl(d))}catch(e){toast('Gagal membuka: '+e.message)}}}
 window.gajianBack=()=>{if($('#dlg').classList.contains('on')){closeDlg();return true}const sp=document.getElementById('splash');if(!sp.hidden)return 'exit';if(!$('#v-karyawan').classList.contains('on')){show('karyawan');return true}window.gajianClose();return true};
 document.fonts?.ready.then(draw);draw();
 

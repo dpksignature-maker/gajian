@@ -73,6 +73,17 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void shareChooser(Uri uri, String text) {
+        Intent i = new Intent(Intent.ACTION_SEND);
+        i.setType("image/jpeg");
+        i.putExtra(Intent.EXTRA_STREAM, uri);
+        i.putExtra(Intent.EXTRA_TEXT, text);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        Intent c = Intent.createChooser(i, "Kirim slip gaji");
+        c.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivity(c);
+    }
+
     private void openExternal(Uri uri) {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, uri));
@@ -145,34 +156,64 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void sendWa(String data, String name, String phone, String text) {
+            final byte[] bytes;
+            final File f;
             try {
-                byte[] bytes = decode(data);
-                File f = writeCache(bytes, name);
-                Uri uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
-                String digits = phone == null ? "" : phone.replaceAll("\\D", "");
-
-                Intent i = new Intent(Intent.ACTION_SEND);
-                i.setType("image/jpeg");
-                i.putExtra(Intent.EXTRA_STREAM, uri);
-                i.putExtra(Intent.EXTRA_TEXT, text);
-                if (!digits.isEmpty()) i.putExtra("jid", digits + "@s.whatsapp.net");
-                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-
-                for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
-                    try {
-                        i.setPackage(pkg);
-                        startActivity(i);
-                        return;
-                    } catch (ActivityNotFoundException ignored) {
-                    }
-                }
-                i.setPackage(null);
-                i.removeExtra("jid");
-                startActivity(Intent.createChooser(i, "Kirim slip gaji"));
-                toast("WhatsApp tidak ditemukan, pilih aplikasi lain");
+                bytes = decode(data);
+                f = writeCache(bytes, name);
             } catch (Exception e) {
-                toast("Gagal mengirim: " + e.getMessage());
+                toast("Gagal menyiapkan slip: " + e.getMessage());
+                return;
             }
+            final String digits = phone == null ? "" : phone.replaceAll("\\D", "");
+            runOnUiThread(() -> {
+                try {
+                    Uri uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
+                    for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+                        Intent i = new Intent(Intent.ACTION_SEND);
+                        i.setType("image/jpeg");
+                        i.putExtra(Intent.EXTRA_STREAM, uri);
+                        i.putExtra(Intent.EXTRA_TEXT, text);
+                        if (!digits.isEmpty()) i.putExtra("jid", digits + "@s.whatsapp.net");
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        i.setPackage(pkg);
+                        try {
+                            startActivity(i);
+                            Toast.makeText(MainActivity.this, "Membuka WhatsApp…", Toast.LENGTH_SHORT).show();
+                            return;
+                        } catch (ActivityNotFoundException ignored) {
+                        }
+                    }
+                    Toast.makeText(MainActivity.this, "WhatsApp tidak ditemukan, pilih aplikasi lain", Toast.LENGTH_LONG).show();
+                    shareChooser(uri, text);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Gagal membuka WhatsApp: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void shareImage(String data, String name, String text) {
+            final File f;
+            try {
+                f = writeCache(decode(data), name);
+            } catch (Exception e) {
+                toast("Gagal menyiapkan slip: " + e.getMessage());
+                return;
+            }
+            runOnUiThread(() -> {
+                try {
+                    Uri uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
+                    shareChooser(uri, text);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Gagal membagikan: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void openUrl(String url) {
+            runOnUiThread(() -> openExternal(Uri.parse(url)));
         }
 
         @JavascriptInterface
