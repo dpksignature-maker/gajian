@@ -201,6 +201,16 @@ public class MainActivity extends Activity {
         return f;
     }
 
+    private File writeCacheAny(byte[] bytes, String name) throws Exception {
+        File dir = new File(getCacheDir(), "slip");
+        if (!dir.exists() && !dir.mkdirs()) throw new Exception("Folder sementara gagal dibuat");
+        File f = new File(dir, name);
+        try (FileOutputStream out = new FileOutputStream(f)) {
+            out.write(bytes);
+        }
+        return f;
+    }
+
     private boolean saveToGallery(byte[] bytes, String name) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -327,6 +337,49 @@ public class MainActivity extends Activity {
                 }
             } catch (Exception e) {
                 toast("Gagal menyimpan rekap: " + e.getMessage());
+            }
+        }
+
+        @JavascriptInterface
+        public void saveBinary(String b64, String name, String mime) {
+            String fn = name == null ? "Rekap Gaji.pdf" : name.replaceAll("[^\\p{L}\\p{N} ._-]", "");
+            String type = mime == null ? "application/pdf" : mime;
+            try {
+                byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                Uri viewUri;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.MediaColumns.DISPLAY_NAME, fn);
+                    v.put(MediaStore.MediaColumns.MIME_TYPE, type);
+                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Gajian");
+                    viewUri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    if (viewUri == null) throw new Exception("tidak bisa membuat file");
+                    try (OutputStream out = getContentResolver().openOutputStream(viewUri)) {
+                        if (out == null) throw new Exception("tidak bisa menulis file");
+                        out.write(bytes);
+                    }
+                    toast("Tersimpan di Download/Gajian/" + fn);
+                } else {
+                    File dir = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "Gajian");
+                    if (!dir.exists() && !dir.mkdirs()) throw new Exception("folder gagal dibuat");
+                    File f = new File(dir, fn);
+                    try (FileOutputStream out = new FileOutputStream(f)) { out.write(bytes); }
+                    File c = writeCacheAny(bytes, fn);
+                    viewUri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", c);
+                    toast("Tersimpan di " + f.getAbsolutePath());
+                }
+                final Uri u = viewUri;
+                runOnUiThread(() -> {
+                    try {
+                        Intent i = new Intent(Intent.ACTION_VIEW);
+                        i.setDataAndType(u, type);
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(i, "Buka rekap"));
+                    } catch (Exception ignored) {
+                    }
+                });
+            } catch (Exception e) {
+                toast("Gagal menyimpan: " + e.getMessage());
             }
         }
 
