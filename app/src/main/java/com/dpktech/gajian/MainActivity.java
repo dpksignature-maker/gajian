@@ -301,6 +301,36 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void saveFile(String text, String name, String mime) {
+            String fn = name == null ? "Rekap Gaji.csv" : name.replaceAll("[^\\p{L}\\p{N} ._-]", "");
+            String type = mime == null ? "text/csv" : mime;
+            try {
+                byte[] bytes = text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.MediaColumns.DISPLAY_NAME, fn);
+                    v.put(MediaStore.MediaColumns.MIME_TYPE, type);
+                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Gajian");
+                    Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    if (uri == null) throw new Exception("tidak bisa membuat file");
+                    try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                        if (out == null) throw new Exception("tidak bisa menulis file");
+                        out.write(bytes);
+                    }
+                    toast("Rekap tersimpan di Download/Gajian/" + fn);
+                } else {
+                    File dir = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "Gajian");
+                    if (!dir.exists() && !dir.mkdirs()) throw new Exception("folder gagal dibuat");
+                    File f = new File(dir, fn);
+                    try (FileOutputStream out = new FileOutputStream(f)) { out.write(bytes); }
+                    toast("Rekap tersimpan di " + f.getAbsolutePath());
+                }
+            } catch (Exception e) {
+                toast("Gagal menyimpan rekap: " + e.getMessage());
+            }
+        }
+
+        @JavascriptInterface
         public void exitApp() {
             runOnUiThread(MainActivity.this::finish);
         }
