@@ -157,13 +157,13 @@ nav.tabs button.on{color:var(--teal)}
     <div class="card">
       <div class="head"><h2>Pengaturan perusahaan</h2></div>
       <div class="grid">
-        <div class="full"><label for="cNama">Nama perusahaan</label><input id="cNama"></div>
-        <div class="full"><label for="cAlamat">Alamat</label><input id="cAlamat"></div>
-        <div><label for="cTtd">Nama penanda tangan</label><input id="cTtd"></div>
-        <div><label for="cJab">Jabatan penanda tangan</label><input id="cJab"></div>
+        <div class="full"><label for="cNama">Nama perusahaan</label><input id="cNama" placeholder="mis. PT Maju Bersama"></div>
+        <div class="full"><label for="cAlamat">Alamat</label><input id="cAlamat" placeholder="Alamat kantor pusat"></div>
+        <div><label for="cTtd">Nama penanda tangan</label><input id="cTtd" placeholder="Nama yang tanda tangan di slip"></div>
+        <div><label for="cJab">Jabatan penanda tangan</label><input id="cJab" placeholder="mis. Manajer HRD"></div>
         <div class="full"><label for="cPesan">Pesan WhatsApp ({nama}, {periode}, {total} akan diganti)</label><input id="cPesan"></div>
       </div>
-      <div class="row" style="margin-top:14px"><button class="btn pri" id="saveCo">Simpan</button></div>
+      <div class="row" style="margin-top:14px"><button class="btn pri" id="saveCo">Simpan</button><span class="note" id="coNote" style="margin:0">Perubahan tersimpan otomatis.</span></div>
     </div>
     <div class="card" style="margin-top:16px">
       <div class="head"><h2>Cabang</h2></div>
@@ -243,7 +243,7 @@ function terbilang(n){n=Math.floor(n);const a=['','satu','dua','tiga','empat','l
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2800)}
 
 /* ---------- penyimpanan: db bila ada, cadangan localStorage ---------- */
-let db=null,emps=[],co={nama:'PT Contoh Sejahtera',alamat:'Jl. Merdeka No. 10, Jakarta',ttd:'Rina Wulandari',jab:'Manajer HRD',pesan:'Halo {nama}, berikut slip gaji Anda periode {periode}. Total diterima {total}. Terima kasih atas kerja kerasnya!'};
+let db=null,emps=[],co={nama:'',alamat:'',ttd:'',jab:'',pesan:'Halo {nama}, berikut slip gaji Anda periode {periode}. Total diterima {total}. Terima kasih atas kerja kerasnya!'};
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem('gajian_'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('gajian_'+k,JSON.stringify(v))}catch(e){}}};
 emps=LS.get('emps',[]);co=Object.assign(co,LS.get('co',{}));
 function setStatus(m){$('#status').textContent=m}
@@ -374,6 +374,7 @@ $('#sendWa').addEventListener('click',ev=>{draw();const d=data();if(normWa(d.e.w
 const coMap={cNama:'nama',cAlamat:'alamat',cTtd:'ttd',cJab:'jab',cPesan:'pesan'};
 const fillCo=()=>{fillCabSelects();for(const id in coMap)$('#'+id).value=co[coMap[id]]||'';$('#sub').textContent=co.nama||'Slip gaji karyawan'};
 $('#saveCo').onclick=()=>{for(const id in coMap)co[coMap[id]]=$('#'+id).value.trim();saveCo();draw();toast('Pengaturan tersimpan')};
+let coT;for(const id in coMap)$('#'+id).addEventListener('input',()=>{co[coMap[id]]=$('#'+id).value.trim();draw();$('#coNote').textContent='Menyimpan…';clearTimeout(coT);coT=setTimeout(()=>{saveCo();$('#coNote').textContent='Tersimpan otomatis.'},600)});
 
 /* ---------- navigasi ---------- */
 function show(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='slip')draw();scrollTo(0,0)}
