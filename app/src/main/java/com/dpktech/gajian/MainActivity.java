@@ -1,0 +1,183 @@
+package com.dpktech.gajian;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import androidx.core.content.FileProvider;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+
+public class MainActivity extends Activity {
+
+    private WebView web;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        web = new WebView(this);
+        setContentView(web);
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+
+        web.addJavascriptInterface(new Bridge(), "Android");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                String scheme = uri.getScheme();
+                if ("file".equals(scheme)) return false;
+                openExternal(uri);
+                return true;
+            }
+        });
+
+        if (savedInstanceState != null) {
+            web.restoreState(savedInstanceState);
+        } else {
+            web.loadUrl("file:///android_asset/www/index.html");
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        web.saveState(outState);
+    }
+
+    @Override
+    public void onBackPressed() {
+        // Biarkan halaman menangani tombol kembali (tutup dialog / pindah tab / animasi keluar)
+        web.evaluateJavascript("window.gajianBack ? window.gajianBack() : 'exit'", value -> {
+            if (value == null || value.contains("exit")) finish();
+        });
+    }
+
+    private void openExternal(Uri uri) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, uri));
+        } catch (ActivityNotFoundException e) {
+            toast("Tidak ada aplikasi untuk membuka tautan ini");
+        }
+    }
+
+    private void toast(String msg) {
+        runOnUiThread(() -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show());
+    }
+
+    private static byte[] decode(String dataUrlOrBase64) {
+        String b64 = dataUrlOrBase64;
+        int comma = b64.indexOf(',');
+        if (b64.startsWith("data:") && comma > 0) b64 = b64.substring(comma + 1);
+        return Base64.decode(b64, Base64.DEFAULT);
+    }
+
+    private static String safeName(String name) {
+        String n = name == null ? "Slip Gaji.jpg" : name.replaceAll("[^\\p{L}\\p{N} ._-]", "");
+        if (!n.toLowerCase().endsWith(".jpg")) n = n + ".jpg";
+        return n;
+    }
+
+    private File writeCache(byte[] bytes, String name) throws Exception {
+        File dir = new File(getCacheDir(), "slip");
+        if (!dir.exists() && !dir.mkdirs()) throw new Exception("Folder sementara gagal dibuat");
+        File f = new File(dir, safeName(name));
+        try (FileOutputStream out = new FileOutputStream(f)) {
+            out.write(bytes);
+        }
+        return f;
+    }
+
+    private boolean saveToGallery(byte[] bytes, String name) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Images.Media.DISPLAY_NAME, safeName(name));
+                v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Gajian");
+                Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                if (uri == null) return false;
+                try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                    if (out == null) return false;
+                    out.write(bytes);
+                }
+            } else {
+                File dir = new File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "Gajian");
+                if (!dir.exists() && !dir.mkdirs()) return false;
+                try (FileOutputStream out = new FileOutputStream(new File(dir, safeName(name)))) {
+                    out.write(bytes);
+                }
+            }
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private class Bridge {
+
+        @JavascriptInterface
+        public boolean saveJpg(String data, String name) {
+            boolean ok = saveToGallery(decode(data), name);
+            toast(ok ? "Slip tersimpan di Galeri › Pictures/Gajian" : "Gagal menyimpan slip");
+            return ok;
+        }
+
+        @JavascriptInterface
+        public void sendWa(String data, String name, String phone, String text) {
+            try {
+                byte[] bytes = decode(data);
+                File f = writeCache(bytes, name);
+                Uri uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
+                String digits = phone == null ? "" : phone.replaceAll("\\D", "");
+
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType("image/jpeg");
+                i.putExtra(Intent.EXTRA_STREAM, uri);
+                i.putExtra(Intent.EXTRA_TEXT, text);
+                if (!digits.isEmpty()) i.putExtra("jid", digits + "@s.whatsapp.net");
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+                for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+                    try {
+                        i.setPackage(pkg);
+                        startActivity(i);
+                        return;
+                    } catch (ActivityNotFoundException ignored) {
+                    }
+                }
+                i.setPackage(null);
+                i.removeExtra("jid");
+                startActivity(Intent.createChooser(i, "Kirim slip gaji"));
+                toast("WhatsApp tidak ditemukan, pilih aplikasi lain");
+            } catch (Exception e) {
+                toast("Gagal mengirim: " + e.getMessage());
+            }
+        }
+
+        @JavascriptInterface
+        public void exitApp() {
+            runOnUiThread(MainActivity.this::finish);
+        }
+    }
+}

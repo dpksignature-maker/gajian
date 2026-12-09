@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gajian by Dpk.Tech</title>
+<meta name="claude:search" content="Gajian adalah aplikasi pembuat slip gaji karyawan. Pengguna mendaftarkan karyawan beserta nomor WhatsApp, mengisi pendapatan dan potongan, lalu mengunduh slip sebagai gambar JPG dan membuka chat WhatsApp karyawan. Tampilan bersih bergaya buletin keuangan dengan aksen teal. Mirip aplikasi payroll atau penggajian sederhana.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tenang, rapi, seperti bagian keuangan yang bisa dipercaya
+   IDEA: slip gaji cetak — kertas putih, garis tipis, satu angka besar
+   PICTURE: pratinjau slip JPG itu sendiri, besar di layar Buat Slip
+   COLOUR and TYPE: putih, tinta #14161a, teal #0b5d63; Source Serif 4 + Inter
+   LAYOUT: tab bawah ala aplikasi HP; form satu kolom, slip di bawah/samping */
+:root{color-scheme:light;--bg:light-dark(#ffffff,#0d1416);--card:light-dark(#fff,#142023);--ink:light-dark(#14161a,#e8eeee);--mute:light-dark(#5b6670,#93a3a6);--line:light-dark(#dde3e4,#243336);--teal:light-dark(#0b5d63,#5fc3c9);--tealbg:light-dark(#e3f0f0,#12302f);--red:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+input,select{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);min-height:44px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+label{display:block;font-size:13px;color:var(--mute);margin:0 0 4px}
+.btn{min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--teal);border-color:var(--teal);color:light-dark(#fff,#062326)}
+.btn.wa{background:#1f8f4e;border-color:#1f8f4e;color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#splash{position:fixed;inset:0;z-index:100;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .45s ease}
+#splash[hidden]{display:none}#splash.hide{opacity:0;pointer-events:none}
+.sp-logo{width:min(72vw,360px);height:auto;overflow:visible}
+.sp-by{position:absolute;left:0;right:0;bottom:calc(36px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:8px;color:#5b6670;font-size:13px;font-weight:500}
+.sp-by img{height:30px;width:auto}
+.sp-bye{margin-top:22px;text-align:center;opacity:0}
+.sp-bye p{margin:0 0 14px;color:#5b6670}
+.sp-dots,.sp-dot,.sp-rows,.sp-word{transform-box:fill-box;transform-origin:center}
+.sp-paper path{stroke-dasharray:1}
+.open .sp-paper path{animation:draw .8s cubic-bezier(.6,0,.3,1) both}
+.open .sp-rows{animation:rise .45s .55s ease-out both}
+.open .sp-word{animation:slide .5s .75s cubic-bezier(.2,.8,.2,1) both}
+.open .sp-dots{animation:pop .45s 1.15s cubic-bezier(.3,1.6,.5,1) both}
+.open .sp-dot{animation:pop .45s 1.35s cubic-bezier(.3,1.6,.5,1) both}
+.open .sp-by{animation:rise .5s 1.5s ease-out both}
+.close .sp-dot{animation:pop .3s reverse both}
+.close .sp-dots{animation:pop .3s .12s reverse both}
+.close .sp-word{animation:slide .4s .3s reverse both}
+.close .sp-rows{animation:rise .35s .55s reverse both}
+.close .sp-paper path{animation:draw .6s .75s reverse both}
+.close .sp-bye{animation:rise .5s 1.3s ease-out both}
+@keyframes draw{from{stroke-dashoffset:1;fill-opacity:0}70%{fill-opacity:0}to{stroke-dashoffset:0;fill-opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes slide{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(0)}to{opacity:1;transform:scale(1)}}
+.exit{position:absolute;top:18px;right:max(5vw,16px);display:inline-flex;align-items:center;gap:6px;font-size:14px;padding:8px 12px}
+.exit svg{width:18px;height:18px}
+</style>
+<div id="splash" class="open" aria-live="polite">
+  <svg class="sp-logo" viewBox="0 0 721 240" role="img" aria-label="Gajian"><g transform="translate(14 20)"><g class="sp-paper"><path pathLength="1" d="M44 14 H156 A14 14 0 0 1 170 28 V186 L162.2 172 L154.4 186 L146.7 172 L138.9 186 L131.1 172 L123.3 186 L115.6 172 L107.8 186 L100.0 172 L92.2 186 L84.4 172 L76.7 186 L68.9 172 L61.1 186 L53.3 172 L45.6 186 L37.8 172 L30.0 186 V28 A14 14 0 0 1 44 14Z" fill="#ffffff" stroke="#0d1220" stroke-width="7" stroke-linejoin="round"/></g><g class="sp-rows"><rect x="50" y="44" width="46" height="10" rx="5" fill="#0d1220" fill-opacity=".9"/><rect x="120" y="44" width="30" height="10" rx="5" fill="#0d1220" fill-opacity=".45"/><rect x="50" y="68" width="58" height="10" rx="5" fill="#0d1220" fill-opacity=".9"/><rect x="128" y="68" width="22" height="10" rx="5" fill="#0d1220" fill-opacity=".45"/><rect x="50" y="92" width="38" height="10" rx="5" fill="#0d1220" fill-opacity=".9"/><rect x="116" y="92" width="34" height="10" rx="5" fill="#0d1220" fill-opacity=".45"/><rect x="50" y="124" width="100" height="5" rx="2.5" fill="#0d1220" fill-opacity=".3"/><rect x="50" y="138" width="100" height="18" rx="9" fill="#3d3df5"/></g></g><path class="sp-word" d="M293.203125 197.53125C317.607421875 197.53125 331.62109375 187.00390625 331.62109375 162.8046875V95.8125H304.4140625V105.51953125H304.345703125C300.0390625 98.341796875 293.408203125 94.171875 284.04296875 94.171875C265.927734375 94.171875 253.14453125 109.689453125 253.14453125 130.94921875C253.14453125 151.798828125 265.380859375 166.90625 284.31640625 166.90625C293.75 166.90625 301.064453125 163.21484375 304.4140625 154.669921875H304.482421875V165.8125C304.482421875 174.5625 300.791015625 178.80078125 293.203125 178.80078125C287.255859375 178.80078125 283.49609375 176.408203125 282.5390625 172.921875H256.69921875C258.955078125 186.73046875 269.140625 197.53125 293.203125 197.53125ZM292.451171875 145.98828125C285.0 145.98828125 280.76171875 139.904296875 280.76171875 130.40234375C280.76171875 120.96875 285.0 114.953125 292.451171875 114.953125C299.90234375 114.953125 305.234375 120.96875 305.234375 130.40234375C305.234375 139.904296875 299.90234375 145.98828125 292.451171875 145.98828125Z M365.52734375 169.298828125C374.755859375 169.298828125 381.5234375 166.49609375 386.30859375 157.8828125H386.58203125V168.0H413.2421875V119.73828125C413.2421875 103.33203125 401.34765625 94.171875 379.0625 94.171875C356.9140625 94.171875 345.087890625 103.33203125 343.92578125 119.73828125H368.9453125C369.423828125 115.5 372.568359375 113.17578125 377.96875 113.17578125C382.958984375 113.17578125 386.171875 115.2265625 386.171875 118.37109375V118.64453125C386.171875 122.609375 381.38671875 124.11328125 368.671875 124.93359375C353.0859375 125.958984375 340.91796875 131.90625 340.91796875 148.0390625C340.91796875 162.39453125 351.03515625 169.298828125 365.52734375 169.298828125ZM374.4140625 152.27734375C369.765625 152.27734375 366.484375 150.08984375 366.484375 146.3984375C366.484375 142.70703125 369.90234375 140.24609375 375.5078125 139.2890625C380.56640625 138.400390625 383.7109375 137.6484375 386.4453125 136.69140625V142.43359375C386.4453125 148.859375 380.29296875 152.27734375 374.4140625 152.27734375Z M425.13671875 95.8125V168.0C425.13671875 173.60546875 423.154296875 175.79296875 418.30078125 175.79296875H413.2421875V196.57421875H423.76953125C442.978515625 196.57421875 452.48046875 187.9609375 452.48046875 170.59765625V95.8125Z M464.23828125 168.0H491.58203125V95.8125H464.23828125Z M525.48828125 169.298828125C534.716796875 169.298828125 541.484375 166.49609375 546.26953125 157.8828125H546.54296875V168.0H573.203125V119.73828125C573.203125 103.33203125 561.30859375 94.171875 539.0234375 94.171875C516.875 94.171875 505.048828125 103.33203125 503.88671875 119.73828125H528.90625C529.384765625 115.5 532.529296875 113.17578125 537.9296875 113.17578125C542.919921875 113.17578125 546.1328125 115.2265625 546.1328125 118.37109375V118.64453125C546.1328125 122.609375 541.34765625 124.11328125 528.6328125 124.93359375C513.046875 125.958984375 500.87890625 131.90625 500.87890625 148.0390625C500.87890625 162.39453125 510.99609375 169.298828125 525.48828125 169.298828125ZM534.375 152.27734375C529.7265625 152.27734375 526.4453125 150.08984375 526.4453125 146.3984375C526.4453125 142.70703125 529.86328125 140.24609375 535.46875 139.2890625C540.52734375 138.400390625 543.671875 137.6484375 546.40625 136.69140625V142.43359375C546.40625 148.859375 540.25390625 152.27734375 534.375 152.27734375Z M612.3046875 129.71875C612.3046875 121.37890625 615.927734375 117.27734375 622.353515625 117.27734375C628.779296875 117.27734375 632.40234375 121.37890625 632.40234375 128.625V168.0H659.74609375V122.47265625C659.74609375 105.109375 651.474609375 94.171875 635.41015625 94.171875C624.0625 94.171875 616.748046875 99.572265625 611.962890625 107.84375V95.8125H584.9609375V168.0H612.3046875Z" fill="#0d1220"/><path class="sp-dots" d="M438.740234375 91.02734375C447.28515625 91.02734375 453.30078125 85.55859375 453.30078125 77.833984375C453.30078125 70.177734375 447.28515625 64.77734375 438.740234375 64.77734375C430.1953125 64.77734375 424.1796875 70.177734375 424.1796875 77.833984375C424.1796875 85.55859375 430.1953125 91.02734375 438.740234375 91.02734375Z M477.841796875 91.02734375C486.38671875 91.02734375 492.40234375 85.55859375 492.40234375 77.833984375C492.40234375 70.177734375 486.38671875 64.77734375 477.841796875 64.77734375C469.296875 64.77734375 463.28125 70.177734375 463.28125 77.833984375C463.28125 85.55859375 469.296875 91.02734375 477.841796875 91.02734375Z" fill="#3d3df5"/><circle class="sp-dot" cx="685.6" cy="154" r="14" fill="#3d3df5"/></svg>
+  <div class="sp-bye" id="spBye"><p>Sampai jumpa! Slip gaji Anda aman tersimpan.</p><button class="btn pri" id="spAgain">Buka lagi</button></div>
+  <div class="sp-by">by <img src="logo.png" alt="Dpk.Tech"></div>
+</div>
+
+<style>
+.top{position:relative;background:#fff;color:var(--ink);padding:18px max(5vw,16px) 20px;border-bottom:1px solid var(--line)}
+.top h1{font-size:34px}.by2{font-size:9px;font-weight:600;color:var(--mute);text-align:right;margin:-8px 2px 0 0;line-height:1.2}.brand{display:inline-flex;flex-direction:column;align-items:stretch}.by{font-size:15px;color:var(--mute);font-weight:500;align-self:flex-end;padding-bottom:6px}.glogo{height:48px;width:auto;display:block}.logo{height:40px;width:auto;display:block}.top p{margin:6px 0 0;color:var(--mute);font-size:14px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{min-height:44px;border:0;background:none;font-weight:600;cursor:pointer;color:var(--mute)}
+.seg button.on{background:var(--teal);color:#fff}
+.hid{display:none!important}
+.wrap{max-width:1100px;margin:0 auto;padding:18px max(4vw,14px)}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+#status{font-size:13px}
+</style>
+<header class="top">
+  <div class="brand"><h1 style="margin:0"><img src="gajian-logo.png" alt="Gajian" class="glogo"></h1><div class="by2">By DPK.Tech</div></div>
+  <button class="btn exit" id="exitBtn" aria-label="Keluar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.6a8 8 0 1 0 11.4 0"/></svg>Keluar</button>
+  <p id="sub">Slip gaji karyawan, siap dikirim lewat WhatsApp</p>
+</header>
+
+<style>
+.view{display:none}.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid .full{grid-column:1/-1}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.head h2{font-size:24px}
+.emp{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.emp:first-child{border-top:0}
+.av{flex:none;width:42px;height:42px;border-radius:50%;background:var(--tealbg);color:var(--teal);display:grid;place-items:center;font-weight:700}
+.emp .nm{font-weight:600}.emp .mt{font-size:13px;color:var(--mute)}
+.emp .act{margin-left:auto;display:flex;gap:6px}
+.emp .act .btn{padding:8px 12px;font-size:14px;flex:none}.emp>div:nth-child(2){flex:1}
+.empty{text-align:center;padding:28px 10px;color:var(--mute)}
+.split{display:grid;gap:18px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+@media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:0;padding:0;margin:14px 0 0}
+legend{font-weight:600;font-size:15px;margin-bottom:8px;padding:0}
+.sum{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;padding-top:12px;border-top:2px solid var(--ink)}
+.sum b{font-size:clamp(22px,5vw,30px);font-family:"Source Serif 4",serif;white-space:nowrap}
+.prev{position:sticky;top:12px}
+.prev img{width:100%;display:block;border-radius:10px;border:1px solid var(--line);box-shadow:0 8px 30px rgb(0 0 0/.12);background:#fff}
+.dlg{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.dlg.on{display:flex}
+.dlg .card{width:min(560px,100%);border-radius:16px 16px 0 0;max-height:92vh;overflow:auto}
+@media(min-width:601px){.dlg{align-items:center}.dlg .card{border-radius:16px}}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;max-width:90vw}
+.toast.on{opacity:1}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+nav.tabs button{background:none;border:0;min-height:64px;font-size:13px;font-weight:600;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
+nav.tabs button svg{width:22px;height:22px}
+nav.tabs button.on{color:var(--teal)}
+</style>
+
+<main class="wrap">
+  <section id="v-karyawan" class="view on">
+    <div class="head"><h2>Karyawan</h2><button class="btn pri" id="addEmp">+ Tambah karyawan</button></div>
+    <div class="grid" style="margin-bottom:12px;grid-template-columns:minmax(0,3fr) minmax(0,2fr)"><input id="cari" placeholder="Cari nama atau jabatan" aria-label="Cari karyawan"><select id="fCab" aria-label="Filter cabang"></select></div>
+    <div class="card" id="empList"></div>
+    <p class="note" id="status"></p>
+  </section>
+
+  <section id="v-slip" class="view">
+    <div class="split">
+      <div class="card">
+        <div class="head" style="margin:0"><h2>Buat slip</h2></div>
+        <div class="grid" style="margin-top:12px">
+          <div class="full"><label for="sEmp">Karyawan</label><select id="sEmp"></select></div>
+          <div class="full"><label for="sCab">Cabang</label><select id="sCab"></select></div>
+          <div><label for="sBulan">Bulan</label><select id="sBulan"></select></div>
+          <div><label for="sTahun">Tahun</label><input id="sTahun" type="number" inputmode="numeric"></div>
+          <div class="full"><label for="sTgl">Tanggal dibayar</label><input id="sTgl" type="date"></div>
+          <div class="full"><label>Metode pembayaran</label><div class="pay" data-p="s"></div></div>
+        </div>
+        <fieldset><legend>Pendapatan</legend><div class="grid" id="fIn"></div></fieldset>
+        <fieldset><legend>Potongan</legend><div class="grid" id="fOut"></div></fieldset>
+        <div class="sum"><span>Gaji bersih</span><b id="net">Rp0</b></div>
+        <p class="note" id="terb"></p>
+        <div class="row" style="margin-top:14px">
+          <button class="btn pri" id="dlJpg">Unduh JPG</button>
+          <a class="btn wa" id="sendWa" target="_blank" rel="noopener" href="#" style="text-decoration:none;display:inline-flex;align-items:center">Kirim JPG + teks ke WhatsApp</a>
+        </div>
+        <p class="note" id="waNote"></p>
+      </div>
+      <div class="prev"><img id="prevImg" alt="Pratinjau slip gaji"></div>
+    </div>
+  </section>
+
+  <section id="v-atur" class="view">
+    <div class="card">
+      <div class="head"><h2>Pengaturan perusahaan</h2></div>
+      <div class="grid">
+        <div class="full"><label for="cNama">Nama perusahaan</label><input id="cNama"></div>
+        <div class="full"><label for="cAlamat">Alamat</label><input id="cAlamat"></div>
+        <div><label for="cTtd">Nama penanda tangan</label><input id="cTtd"></div>
+        <div><label for="cJab">Jabatan penanda tangan</label><input id="cJab"></div>
+        <div class="full"><label for="cPesan">Pesan WhatsApp ({nama}, {periode}, {total} akan diganti)</label><input id="cPesan"></div>
+      </div>
+      <div class="row" style="margin-top:14px"><button class="btn pri" id="saveCo">Simpan</button></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="head"><h2>Cabang</h2></div>
+      <div id="cabList"></div>
+      <div class="grid" style="margin-top:12px">
+        <div><label for="nbNama">Nama cabang</label><input id="nbNama" placeholder="mis. Cabang Bandung"></div>
+        <div><label for="nbAlamat">Alamat cabang</label><input id="nbAlamat" placeholder="opsional"></div>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="btn pri" id="addCab">+ Tambah cabang</button></div>
+      <p class="note">Karyawan tanpa cabang tercatat di Pusat. Alamat cabang dipakai di kop slip.</p>
+    </div>
+  </section>
+</main>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <form class="card" id="empForm">
+    <div class="head"><h2 id="dTitle">Tambah karyawan</h2></div>
+    <div class="grid">
+      <div class="full"><label for="eNama">Nama lengkap *</label><input id="eNama" required></div>
+      <div><label for="eNik">NIK / ID karyawan</label><input id="eNik"></div>
+      <div><label for="eJab">Jabatan</label><input id="eJab"></div>
+      <div class="full"><label for="eCab">Cabang</label><select id="eCab"></select></div>
+      <div class="full"><label for="eWa">Nomor WhatsApp *</label><input id="eWa" type="tel" inputmode="tel" placeholder="0812xxxxxxx" required></div>
+      <div><label for="eGP">Gaji pokok</label><input id="eGP" inputmode="numeric" class="rp"></div>
+      <div><label for="eTj">Tunjangan tetap</label><input id="eTj" inputmode="numeric" class="rp"></div>
+      <div class="full"><label>Metode pembayaran</label><div class="pay" data-p="e"></div></div>
+    </div>
+    <div class="row" style="margin-top:16px;justify-content:space-between">
+      <button type="button" class="btn" id="eDel" style="color:var(--red)">Hapus</button>
+      <div class="row"><button type="button" class="btn" id="eCancel">Batal</button><button class="btn pri">Simpan</button></div>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<nav class="tabs">
+  <button class="on" data-v="karyawan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .8 3.2 2.6 3.6 5.2"/></svg>Karyawan</button>
+  <button data-v="slip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Buat slip</button>
+  <button data-v="atur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V10l8-6 8 6v11z"/><path d="M9 21v-6h6v6"/></svg>Perusahaan</button>
+</nav>
+
+<canvas id="cv" width="1080" height="1500" hidden></canvas>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const IN=[['gp','Gaji pokok'],['tj','Tunjangan tetap'],['tm','Uang makan & transport'],['lb','Lembur'],['bn','Bonus / insentif'],['li','Pendapatan lain']];
+const OUT=[['bk','BPJS Kesehatan'],['bt','BPJS Ketenagakerjaan'],['pph','PPh 21'],['ks','Kasbon / pinjaman'],['ab','Potongan absensi'],['lo','Potongan lain']];
+const BANK=['BCA','BRI','BNI','Mandiri','BSI (Bank Syariah Indonesia)','BTN','CIMB Niaga','Danamon','Permata','OCBC','Maybank','Panin','Bank Mega','BTPN / Jenius','Bank Jago','SeaBank','Bank BJB','Bank DKI','Bank Jatim','Bank Jateng','Bank Sumut','Bank Nagari','Bank Kalbar','Bank Sulselbar'];
+const LAIN='__lain';
+document.querySelectorAll('.pay').forEach(el=>{const p=el.dataset.p;el.innerHTML=`<div class="seg" id="${p}Met"><button type="button" data-m="transfer">Transfer</button><button type="button" data-m="tunai">Tunai</button></div>
+<div class="grid" id="${p}Tf" style="margin-top:10px"><div class="full"><label for="${p}Bank">Bank</label><select id="${p}Bank"><option value="">Pilih bank</option>${BANK.map(b=>`<option>${b}</option>`).join('')}<option value="${LAIN}">Lainnya (isi sendiri)</option></select></div>
+<div class="full hid" id="${p}LainW"><label for="${p}Lain">Nama bank / e-wallet</label><input id="${p}Lain" placeholder="mis. Bank Kalteng, GoPay, DANA"></div>
+<div><label for="${p}Rek">Nomor rekening</label><input id="${p}Rek" inputmode="numeric"></div><div><label for="${p}An">Atas nama</label><input id="${p}An"></div></div>`;
+ el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{setPay(p,{metode:b.dataset.m,...getPay(p),metode:b.dataset.m});if(p==='s')draw()});
+ el.querySelector('select').onchange=()=>{document.getElementById(p+'LainW').classList.toggle('hid',document.getElementById(p+'Bank').value!==LAIN);if(p==='s')draw()};
+ el.addEventListener('input',()=>{if(p==='s')draw()});
+});
+function getPay(p){const g=id=>document.getElementById(p+id);const m=g('Met').querySelector('.on')?.dataset.m||'transfer';const sel=g('Bank').value;
+ return {metode:m,bank:sel===LAIN?g('Lain').value.trim():sel,rek:g('Rek').value.trim(),an:g('An').value.trim()}}
+function setPay(p,v){const g=id=>document.getElementById(p+id);v=v||{};const m=v.metode||'transfer';
+ g('Met').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));g('Tf').classList.toggle('hid',m!=='transfer');
+ const known=!v.bank||BANK.includes(v.bank);g('Bank').value=known?(v.bank||''):LAIN;g('Lain').value=known?'':v.bank;g('LainW').classList.toggle('hid',known);
+ g('Rek').value=v.rek||'';g('An').value=v.an||''}
+const payOf=e=>e?.metode?{metode:e.metode,bank:e.bank,rek:e.rek,an:e.an}:{metode:'transfer',bank:e?.rek||'',rek:'',an:e?.nama||''};
+const payText=v=>v.metode==='tunai'?'Tunai':['Transfer',v.bank,v.rek,v.an&&('a.n. '+v.an)].filter(Boolean).join(' · ');
+const rp=n=>'Rp'+Math.round(n||0).toLocaleString('id-ID');
+const num=v=>Number(String(v||'').replace(/[^\d]/g,''))||0;
+const fmtIn=el=>{const n=num(el.value);el.value=n?n.toLocaleString('id-ID'):''};
+const normWa=w=>{let d=String(w||'').replace(/\D/g,'');if(d.startsWith('0'))d='62'+d.slice(1);else if(d.startsWith('8'))d='62'+d;return d};
+function terbilang(n){n=Math.floor(n);const a=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
+ const f=x=>x<12?a[x]:x<20?f(x-10)+' belas':x<100?f(Math.floor(x/10))+' puluh '+f(x%10):x<200?'seratus '+f(x-100):x<1000?f(Math.floor(x/100))+' ratus '+f(x%100):x<2000?'seribu '+f(x-1000):x<1e6?f(Math.floor(x/1000))+' ribu '+f(x%1000):x<1e9?f(Math.floor(x/1e6))+' juta '+f(x%1e6):x<1e12?f(Math.floor(x/1e9))+' miliar '+f(x%1e9):f(Math.floor(x/1e12))+' triliun '+f(x%1e12);
+ const s=f(n).replace(/\s+/g,' ').trim();return s?s.charAt(0).toUpperCase()+s.slice(1)+' rupiah':'Nol rupiah'}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2800)}
+
+/* ---------- penyimpanan: db bila ada, cadangan localStorage ---------- */
+let db=null,emps=[],co={nama:'PT Contoh Sejahtera',alamat:'Jl. Merdeka No. 10, Jakarta',ttd:'Rina Wulandari',jab:'Manajer HRD',pesan:'Halo {nama}, berikut slip gaji Anda periode {periode}. Total diterima {total}. Terima kasih atas kerja kerasnya!'};
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem('gajian_'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('gajian_'+k,JSON.stringify(v))}catch(e){}}};
+emps=LS.get('emps',[]);co=Object.assign(co,LS.get('co',{}));
+function setStatus(m){$('#status').textContent=m}
+setStatus('Memuat data…');
+async function saveEmp(e){const i=emps.findIndex(x=>x.id===e.id);if(i<0)emps.push(e);else emps[i]=e;LS.set('emps',emps);renderEmps();
+ if(db){try{await db.collection('karyawan').doc(e.id).set(e)}catch(err){toast('Gagal menyimpan ke server: '+(err.code||err.message))}}}
+async function delEmp(id){emps=emps.filter(x=>x.id!==id);LS.set('emps',emps);renderEmps();if(db){try{await db.collection('karyawan').doc(id).delete()}catch(e){}}}
+async function saveCo(){LS.set('co',co);$('#sub').textContent=co.nama;if(db){try{await db.doc('pengaturan/perusahaan').set(co)}catch(e){toast('Gagal menyimpan pengaturan')}}}
+
+/* ---------- cabang ---------- */
+const cabs=()=>Array.isArray(co.cabang)?co.cabang:[];
+const cabBy=id=>cabs().find(c=>c.id===id);
+const cabName=id=>cabBy(id)?.nama||'Pusat';
+function fillCabSelects(){const o=cabs().slice().sort((a,b)=>a.nama.localeCompare(b.nama)).map(c=>`<option value="${esc(c.id)}">${esc(c.nama)}</option>`).join('');
+ for(const [id,first] of [['eCab','Pusat'],['sCab','Pusat'],['fCab','Semua cabang']]){const el=$('#'+id),v=el.value;el.innerHTML=(id==='fCab'?'<option value="*">Semua cabang</option><option value="">Pusat</option>':'<option value="">Pusat</option>')+o;
+  el.value=(id==='fCab'&&!el.dataset.init)?'*':([...el.options].some(x=>x.value===v)?v:(id==='fCab'?'*':''));el.dataset.init=1}
+ $('#cabList').innerHTML=cabs().length?cabs().map(c=>`<div class="emp"><div class="av">${esc(c.nama.replace(/^cabang\s+/i,'').slice(0,2).toUpperCase())}</div><div><div class="nm">${esc(c.nama)}</div><div class="mt">${esc(c.alamat||'Alamat mengikuti pusat')} · ${emps.filter(e=>e.cab===c.id).length} karyawan</div></div><div class="act"><button class="btn" data-delcab="${esc(c.id)}" style="color:var(--red)">Hapus</button></div></div>`).join(''):'<div class="empty" style="padding:14px">Belum ada cabang.</div>'}
+$('#addCab').onclick=()=>{const nama=$('#nbNama').value.trim();if(!nama){toast('Isi nama cabang');return}
+ if(cabs().some(c=>c.nama.toLowerCase()===nama.toLowerCase())){toast('Cabang sudah ada');return}
+ co.cabang=[...cabs(),{id:'c'+Date.now().toString(36),nama,alamat:$('#nbAlamat').value.trim()}];$('#nbNama').value='';$('#nbAlamat').value='';saveCo();fillCabSelects();toast('Cabang ditambahkan')};
+let cabArm={};
+$('#cabList').addEventListener('click',ev=>{const b=ev.target.closest('[data-delcab]');if(!b)return;const id=b.dataset.delcab;
+ if(Date.now()-(cabArm[id]||0)>3000){cabArm[id]=Date.now();toast('Tekan Hapus sekali lagi. Karyawan cabang ini pindah ke Pusat.');return}
+ co.cabang=cabs().filter(c=>c.id!==id);saveCo();emps.filter(e=>e.cab===id).forEach(e=>saveEmp({...e,cab:''}));fillCabSelects();renderEmps();draw();toast('Cabang dihapus')});
+$('#fCab').onchange=renderEmps;
+$('#sCab').onchange=()=>draw();
+
+/* ---------- karyawan ---------- */
+function renderEmps(){
+ const q=$('#cari').value.trim().toLowerCase();
+ const fc=$('#fCab').value||'*';const list=emps.slice().sort((a,b)=>a.nama.localeCompare(b.nama)).filter(e=>(fc==='*'||(e.cab||'')===fc)&&(!q||(e.nama+' '+(e.jab||'')).toLowerCase().includes(q)));
+ $('#empList').innerHTML=list.length?list.map(e=>`<div class="emp"><div class="av">${esc(e.nama.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase())}</div><div><div class="nm">${esc(e.nama)}</div><div class="mt">${esc(e.jab||'—')} · ${esc(cabName(e.cab))} · +${esc(normWa(e.wa))}</div></div><div class="act"><button class="btn" data-slip="${esc(e.id)}">Slip</button><button class="btn" data-edit="${esc(e.id)}">Ubah</button></div></div>`).join('')
+ :`<div class="empty">${emps.length?'Tidak ada yang cocok.':'Belum ada karyawan. Tambahkan karyawan beserta nomor WhatsApp-nya untuk mulai membuat slip.'}</div>`;
+ const cur=$('#sEmp').value;
+ $('#sEmp').innerHTML=emps.length?emps.slice().sort((a,b)=>a.nama.localeCompare(b.nama)).map(e=>`<option value="${esc(e.id)}">${esc(e.nama)}</option>`).join(''):'<option value="">Belum ada karyawan</option>';
+ if(cur&&emps.some(e=>e.id===cur))$('#sEmp').value=cur;
+}
+let editId=null;
+function openDlg(e){editId=e?.id||null;$('#dTitle').textContent=e?'Ubah karyawan':'Tambah karyawan';$('#eDel').style.visibility=e?'visible':'hidden';
+ $('#eNama').value=e?.nama||'';$('#eNik').value=e?.nik||'';$('#eJab').value=e?.jab||'';$('#eCab').value=cabBy(e?.cab)?e.cab:'';$('#eWa').value=e?.wa||'';$('#eGP').value=e?.gp?e.gp.toLocaleString('id-ID'):'';$('#eTj').value=e?.tj?e.tj.toLocaleString('id-ID'):'';setPay('e',e?payOf(e):{metode:'transfer'});
+ $('#dlg').classList.add('on');setTimeout(()=>$('#eNama').focus(),50)}
+const closeDlg=()=>$('#dlg').classList.remove('on');
+$('#addEmp').onclick=()=>openDlg();
+$('#eCancel').onclick=closeDlg;
+$('#dlg').addEventListener('click',ev=>{if(ev.target.id==='dlg')closeDlg()});
+let delArm=0;
+$('#eDel').onclick=()=>{if(Date.now()-delArm<3000){delEmp(editId);closeDlg();toast('Karyawan dihapus')}else{delArm=Date.now();toast('Tekan Hapus sekali lagi untuk konfirmasi')}};
+$('#empForm').addEventListener('submit',ev=>{ev.preventDefault();
+ const wa=normWa($('#eWa').value);if(wa.length<10){toast('Nomor WhatsApp tidak valid');return}
+ saveEmp({id:editId||'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nama:$('#eNama').value.trim(),nik:$('#eNik').value.trim(),jab:$('#eJab').value.trim(),cab:$('#eCab').value,wa,gp:num($('#eGP').value),tj:num($('#eTj').value),...(()=>{const v=getPay('e');return v.metode==='tunai'?{metode:'tunai',bank:'',rek:'',an:''}:v})()});
+ closeDlg();toast('Karyawan tersimpan')});
+$('#cari').oninput=renderEmps;
+$('#empList').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.edit)openDlg(emps.find(e=>e.id===b.dataset.edit));
+ if(b.dataset.slip){$('#sEmp').value=b.dataset.slip;fillDefaults();show('slip')}});
+
+/* ---------- form slip ---------- */
+const field=([k,l])=>`<div><label for="f_${k}">${l}</label><input id="f_${k}" class="rp amt" inputmode="numeric" placeholder="0"></div>`;
+$('#fIn').innerHTML=IN.map(field).join('');$('#fOut').innerHTML=OUT.map(field).join('');
+const now=new Date();
+$('#sBulan').innerHTML=BULAN.map((b,i)=>`<option value="${i}">${b}</option>`).join('');$('#sBulan').value=now.getMonth();$('#sTahun').value=now.getFullYear();
+$('#sTgl').value=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+document.addEventListener('blur',ev=>{if(ev.target.classList?.contains('rp'))fmtIn(ev.target)},true);
+function fillDefaults(){const e=emps.find(x=>x.id===$('#sEmp').value);if(!e)return;
+ [...IN,...OUT].forEach(([k])=>$('#f_'+k).value='');
+ $('#sCab').value=cabBy(e.cab)?e.cab:'';setPay('s',payOf(e));if(e.gp)$('#f_gp').value=e.gp.toLocaleString('id-ID');if(e.tj)$('#f_tj').value=e.tj.toLocaleString('id-ID');draw()}
+$('#sEmp').onchange=fillDefaults;
+['#sBulan','#sTahun','#sTgl'].forEach(s=>$(s).addEventListener('input',draw));
+document.addEventListener('input',ev=>{if(ev.target.classList?.contains('amt'))draw()});
+function data(){const e=emps.find(x=>x.id===$('#sEmp').value)||{nama:'Nama Karyawan',jab:'Jabatan',nik:'-',wa:''};
+ const inn=IN.map(([k,l])=>[l,num($('#f_'+k).value)]).filter(x=>x[1]||x[0]==='Gaji pokok');
+ const out=OUT.map(([k,l])=>[l,num($('#f_'+k).value)]).filter(x=>x[1]);
+ const ti=inn.reduce((s,x)=>s+x[1],0),to=out.reduce((s,x)=>s+x[1],0);
+ return {e,inn,out,ti,to,net:ti-to,per:BULAN[$('#sBulan').value]+' '+$('#sTahun').value,tgl:$('#sTgl').value,pay:getPay('s'),cab:cabBy($('#sCab').value)}}
+
+/* ---------- gambar slip ke kanvas ---------- */
+const cv=$('#cv'),cx=cv.getContext('2d');
+function tglID(s){if(!s)return'-';const[y,m,d]=s.split('-').map(Number);return d+' '+BULAN[m-1]+' '+y}
+function draw(){const d=data(),W=1080,P=70,T='#14161a',M='#5b6670',TE='#0b5d63',L='#d6dcdd';
+ const rows=Math.max(d.inn.length,1)+Math.max(d.out.length,1);const H=1400+rows*58;cv.height=H;
+ cx.fillStyle='#fff';cx.fillRect(0,0,W,H);
+ cx.fillStyle=TE;cx.fillRect(0,0,W,210);
+ cx.fillStyle='#fff';cx.font='600 46px "Source Serif 4",Georgia,serif';cx.textBaseline='alphabetic';cx.fillText(co.nama||'Nama Perusahaan',P,98,W-2*P);
+ cx.font='400 24px Inter,sans-serif';cx.globalAlpha=.85;cx.fillText((d.cab?d.cab.nama+(d.cab.alamat?' · '+d.cab.alamat:''):co.alamat)||'',P,140,W-2*P);cx.globalAlpha=1;
+ cx.font='600 22px Inter,sans-serif';cx.fillText('SLIP GAJI',P,182);cx.textAlign='right';cx.font='400 22px Inter,sans-serif';cx.fillText('Periode '+d.per,W-P,182);cx.textAlign='left';
+ let y=270;const kv=(k,v,x)=>{cx.fillStyle=M;cx.font='400 22px Inter,sans-serif';cx.fillText(k,x,y);cx.fillStyle=T;cx.font='600 26px Inter,sans-serif';cx.fillText(v||'-',x,y+36,W/2-P-20)};
+ kv('Nama',d.e.nama,P);kv('Jabatan',d.e.jab,W/2+10);y+=92;kv('NIK / ID',d.e.nik,P);kv('Tanggal dibayar',tglID(d.tgl),W/2+10);y+=92;kv('Cabang',d.cab?d.cab.nama:'Pusat',P);y+=92;
+ {const v=d.pay;kv('Metode pembayaran',v.metode==='tunai'?'Tunai':'Transfer'+(v.bank?' – '+v.bank:''),P);if(v.metode!=='tunai')kv('No. rekening / atas nama',[v.rek,v.an].filter(Boolean).join(' a.n. ')||'-',W/2+10);y+=92}
+ const sect=(title,list,tot,label,neg)=>{cx.fillStyle=TE;cx.font='700 24px Inter,sans-serif';cx.fillText(title,P,y);y+=16;cx.fillStyle=TE;cx.fillRect(P,y,W-2*P,3);y+=46;
+  if(!list.length){cx.fillStyle=M;cx.font='400 24px Inter,sans-serif';cx.fillText('Tidak ada',P,y);y+=58}
+  list.forEach(([l,v])=>{cx.fillStyle=T;cx.font='400 25px Inter,sans-serif';cx.fillText(l,P,y);cx.textAlign='right';cx.fillText((neg?'- ':'')+rp(v),W-P,y);cx.textAlign='left';y+=20;cx.fillStyle=L;cx.fillRect(P,y,W-2*P,1);y+=38});
+  cx.fillStyle=T;cx.font='700 25px Inter,sans-serif';cx.fillText(label,P,y);cx.textAlign='right';cx.fillText((neg?'- ':'')+rp(tot),W-P,y);cx.textAlign='left';y+=70};
+ sect('PENDAPATAN',d.inn,d.ti,'Total pendapatan',false);sect('POTONGAN',d.out,d.to,'Total potongan',true);
+ cx.fillStyle='#e3f0f0';cx.fillRect(P-20,y-20,W-2*P+40,170);
+ cx.fillStyle=TE;cx.font='600 24px Inter,sans-serif';cx.fillText('GAJI BERSIH DITERIMA',P,y+24);
+ cx.fillStyle=T;cx.font='600 56px "Source Serif 4",Georgia,serif';cx.fillText(rp(d.net),P,y+92);
+ cx.fillStyle=M;cx.font='italic 400 21px Inter,sans-serif';cx.fillText(terbilang(Math.max(d.net,0)),P,y+130,W-2*P);
+ y+=230;cx.textAlign='right';cx.fillStyle=M;cx.font='400 22px Inter,sans-serif';cx.fillText(tglID(d.tgl),W-P,y);
+ cx.fillStyle=L;cx.fillRect(W-P-300,y+110,300,2);cx.fillStyle=T;cx.font='600 24px Inter,sans-serif';cx.fillText(co.ttd||'',W-P,y+146);cx.fillStyle=M;cx.font='400 21px Inter,sans-serif';cx.fillText(co.jab||'',W-P,y+176);cx.textAlign='left';
+ cx.fillStyle=M;cx.font='400 18px Inter,sans-serif';cx.fillText('Dokumen ini dibuat dengan Gajian. Bersifat rahasia.',P,H-40);
+ $('#prevImg').src=cv.toDataURL('image/jpeg',.9);
+ $('#net').textContent=rp(d.net);$('#net').style.color=d.net<0?'var(--red)':'';$('#terb').textContent=terbilang(Math.max(d.net,0));
+ const ok=normWa(d.e.wa).length>=10;$('#sendWa').href=ok?waUrl(d):'#';$('#sendWa').style.opacity=ok?'':'.5';$('#waNote').textContent=ok?'Akan dikirim ke +'+normWa(d.e.wa):'Pilih karyawan yang punya nomor WhatsApp.';
+}
+const fname=d=>('Slip Gaji '+d.e.nama+' '+d.per).replace(/[^\p{L}\d ._-]/gu,'')+'.jpg';
+const blob=()=>new Promise(r=>cv.toBlob(r,'image/jpeg',.92));
+let dl=null;
+async function saveJpg(){const d=data();if(window.Android){try{return !!Android.saveJpg(cv.toDataURL('image/jpeg',.92),fname(d))}catch(e){return false}}const b=await blob(),fn=fname(d);
+ if(dl){try{await dl.save({filename:fn,data:b});return true}catch(e){if(e&&e.code==='declined')return false}}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();a.remove();return true}catch(e){toast('Unduhan tidak didukung di tampilan ini');return false}}
+$('#dlJpg').onclick=async()=>{draw();if(await saveJpg())toast('Slip JPG diunduh')};
+function waMsg(d){const L=[];const head=(co.pesan||'').replace(/\{nama\}/g,d.e.nama).replace(/\{periode\}/g,d.per).replace(/\{total\}/g,rp(d.net));
+ L.push(head,'','*SLIP GAJI '+d.per.toUpperCase()+'*',co.nama||'','','Nama: '+d.e.nama);if(d.e.jab)L.push('Jabatan: '+d.e.jab);L.push('Cabang: '+(d.cab?d.cab.nama:'Pusat'));if(d.e.nik)L.push('NIK: '+d.e.nik);
+ L.push('Tanggal dibayar: '+tglID(d.tgl),'','*Pendapatan*');d.inn.forEach(([l,v])=>L.push('• '+l+': '+rp(v)));L.push('Total pendapatan: '+rp(d.ti));
+ if(d.out.length){L.push('','*Potongan*');d.out.forEach(([l,v])=>L.push('• '+l+': -'+rp(v)));L.push('Total potongan: -'+rp(d.to))}
+ L.push('','*GAJI BERSIH: '+rp(d.net)+'*','_'+terbilang(Math.max(d.net,0))+'_','');
+ const v=d.pay;L.push(v.metode==='tunai'?'Pembayaran: Tunai':'Pembayaran: Transfer'+(v.bank?' '+v.bank:'')+(v.rek?' '+v.rek:'')+(v.an?' a.n. '+v.an:''));
+ return L.join('\n')}
+const waUrl=d=>'https://wa.me/'+normWa(d.e.wa)+'?text='+encodeURIComponent(waMsg(d));
+$('#sendWa').addEventListener('click',ev=>{draw();const d=data();if(normWa(d.e.wa).length<10){ev.preventDefault();toast('Karyawan belum punya nomor WhatsApp');return}
+ if(window.Android){ev.preventDefault();try{Android.sendWa(cv.toDataURL('image/jpeg',.92),fname(d),normWa(d.e.wa),waMsg(d))}catch(e){toast('Gagal membuka WhatsApp')}return}
+ $('#sendWa').href=waUrl(d);
+ let copied=false;
+ try{if(navigator.clipboard&&window.ClipboardItem){const png=new Promise(r=>cv.toBlob(r,'image/png'));navigator.clipboard.write([new ClipboardItem({'image/png':png})]).then(()=>{copied=true}).catch(()=>{})}}catch(e){}
+ saveJpg().then(ok=>setTimeout(()=>toast(copied?'Chat terbuka dengan teks slip. Gambar sudah disalin: tempel (paste) lalu kirim.':ok?'Chat terbuka dengan teks slip. Lampirkan JPG yang baru diunduh, lalu kirim.':'Chat terbuka dengan teks slip.'),400))});
+
+/* ---------- pengaturan ---------- */
+const coMap={cNama:'nama',cAlamat:'alamat',cTtd:'ttd',cJab:'jab',cPesan:'pesan'};
+const fillCo=()=>{fillCabSelects();for(const id in coMap)$('#'+id).value=co[coMap[id]]||'';$('#sub').textContent=co.nama||'Slip gaji karyawan'};
+$('#saveCo').onclick=()=>{for(const id in coMap)co[coMap[id]]=$('#'+id).value.trim();saveCo();draw();toast('Pengaturan tersimpan')};
+
+/* ---------- navigasi ---------- */
+function show(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='slip')draw();scrollTo(0,0)}
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+
+setPay('s',{metode:'transfer'});setPay('e',{metode:'transfer'});fillCo();renderEmps();fillDefaults();
+window.gajianBack=()=>{if($('#dlg').classList.contains('on')){closeDlg();return true}const sp=document.getElementById('splash');if(!sp.hidden)return 'exit';if(!$('#v-karyawan').classList.contains('on')){show('karyawan');return true}window.gajianClose();return true};
+document.fonts?.ready.then(draw);draw();
+
+/* ---------- sambungkan kapabilitas ---------- */
+if(window.claude?.use){
+ claude.use('downloads').then(x=>{dl=x}).catch(()=>{});
+ claude.use('db').then(x=>{db=x;if(!db){setStatus('Data disimpan di perangkat ini.');return}
+  const tm=setTimeout(()=>setStatus('Server belum terjangkau; menampilkan data di perangkat ini.'),10000);
+  db.collection('karyawan').onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(tm);setStatus('Data tersinkron di akun Anda.')}
+   if(!s.empty||!s.metadata.fromCache){emps=s.docs.map(d=>({...d.data(),id:d.id}));LS.set('emps',emps);renderEmps();if(!$('#sEmp').dataset.init){$('#sEmp').dataset.init=1;fillDefaults()}else draw()}},
+   e=>{clearTimeout(tm);setStatus('Data disimpan di perangkat ini.')});
+  db.doc('pengaturan/perusahaan').onSnapshot(s=>{if(s.exists){co=Object.assign({},co,s.data());LS.set('co',co);fillCo();draw()}},()=>{});
+ }).catch(()=>setStatus('Data disimpan di perangkat ini.'));
+}else setStatus('Data disimpan di perangkat ini.');
+}
+</script>
+<script>
+{
+const sp=document.getElementById('splash');const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;let t=[];
+const clear=()=>{t.forEach(clearTimeout);t=[]};
+const restart=c=>{sp.hidden=false;sp.classList.remove('open','close','hide');void sp.offsetWidth;sp.classList.add(c)};
+function openApp(){clear();restart('open');t.push(setTimeout(()=>sp.classList.add('hide'),rm?500:2600),setTimeout(()=>{sp.hidden=true},rm?950:3100))}
+function closeApp(){clear();restart('close');scrollTo(0,0);if(window.Android)t.push(setTimeout(()=>{try{Android.exitApp()}catch(e){}},2300))}
+window.gajianClose=closeApp;
+sp.addEventListener('click',e=>{if(sp.classList.contains('open')&&!e.target.closest('button')){clear();sp.classList.add('hide');t.push(setTimeout(()=>{sp.hidden=true},450))}});
+document.getElementById('spAgain').onclick=openApp;
+document.getElementById('exitBtn').onclick=closeApp;
+openApp();
+}
+</script>
+</body>
+</html>
