@@ -8,6 +8,9 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
@@ -26,6 +29,52 @@ import java.io.OutputStream;
 public class MainActivity extends Activity {
 
     private WebView web;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private Intent waFallback;
+    private String waFallbackMsg;
+    private long waSentAt, waPausedAt;
+    private boolean waPaused;
+
+    private void armFallback(Intent fallback, String msg) {
+        waFallback = fallback;
+        waFallbackMsg = msg;
+        waSentAt = SystemClock.elapsedRealtime();
+        waPaused = false;
+        // Kalau dalam 2 detik WhatsApp tidak tampil sama sekali, pakai cara cadangan
+        ui.postDelayed(() -> { if (waFallback != null && !waPaused) runFallback(); }, 2000);
+    }
+
+    private void runFallback() {
+        Intent f = waFallback;
+        String msg = waFallbackMsg;
+        waFallback = null;
+        if (f == null) return;
+        try {
+            startActivity(f);
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Gagal membuka WhatsApp: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (waFallback != null) { waPaused = true; waPausedAt = SystemClock.elapsedRealtime(); }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (waFallback == null) return;
+        long now = SystemClock.elapsedRealtime();
+        if (waPaused && now - waPausedAt < 2500) {
+            // WhatsApp terbuka lalu langsung tertutup: chat dengan nomor ini tidak bisa dibuka langsung
+            runFallback();
+        } else if (now - waSentAt > 2500) {
+            waFallback = null;
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -170,16 +219,18 @@ public class MainActivity extends Activity {
                 try {
                     Uri uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
                     for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
-                        Intent i = new Intent(Intent.ACTION_SEND);
-                        i.setType("image/jpeg");
-                        i.putExtra(Intent.EXTRA_STREAM, uri);
-                        i.putExtra(Intent.EXTRA_TEXT, text);
-                        if (!digits.isEmpty()) i.putExtra("jid", digits + "@s.whatsapp.net");
-                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        i.setPackage(pkg);
+                        Intent base = new Intent(Intent.ACTION_SEND);
+                        base.setType("image/jpeg");
+                        base.putExtra(Intent.EXTRA_STREAM, uri);
+                        base.putExtra(Intent.EXTRA_TEXT, text);
+                        base.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        base.setPackage(pkg);
+                        Intent direct = new Intent(base);
+                        if (!digits.isEmpty()) direct.putExtra("jid", digits + "@s.whatsapp.net");
                         try {
-                            startActivity(i);
+                            startActivity(direct);
                             Toast.makeText(MainActivity.this, "Membuka WhatsApp…", Toast.LENGTH_SHORT).show();
+                            armFallback(base, "Pilih kontak +" + digits + " di WhatsApp, lalu kirim");
                             return;
                         } catch (ActivityNotFoundException ignored) {
                         }
