@@ -157,7 +157,7 @@ nav.tabs button.on{color:var(--teal)}
           <div class="full"><label>Metode pembayaran</label><div class="pay" data-p="s"></div></div>
           <div class="full" id="proofW"><label for="proofIn">Bukti transfer (foto / screenshot)</label>
             <label class="up" id="proofBox"><input id="proofIn" type="file" accept="image/*" hidden><span id="proofTxt">+ Unggah bukti transfer</span><img id="proofThumb" alt="" hidden></label>
-            <div class="row" style="margin-top:6px"><button type="button" class="btn" id="proofDel" hidden style="color:var(--red)">Hapus bukti</button><span class="note" style="margin:0">Bukti ikut tercetak di bagian bawah slip JPG.</span></div>
+            <div class="row" style="margin-top:6px"><button type="button" class="btn" id="proofDel" hidden style="color:var(--red)">Hapus bukti</button><span class="note" style="margin:0">Bukti dicetak sebagai halaman 2 (lampiran).</span></div>
           </div>
         </div>
         <fieldset><legend>Pendapatan</legend><div class="grid" id="fIn"></div></fieldset>
@@ -165,7 +165,7 @@ nav.tabs button.on{color:var(--teal)}
         <div class="sum"><span>Gaji bersih</span><b id="net">Rp0</b></div>
         <p class="note" id="terb"></p>
         <div class="row" style="margin-top:14px">
-          <button class="btn pri" id="dlJpg">Unduh JPG</button>
+          <button class="btn pri" id="dlJpg">Unduh JPG</button><button class="btn" id="dlPdf">Unduh PDF</button>
           <a class="btn wa" id="sendWa" target="_blank" rel="noopener" href="#" style="text-decoration:none;display:inline-flex;align-items:center">Kirim JPG + teks ke WhatsApp</a>
         </div>
         <p class="note" id="waNote"></p>
@@ -173,7 +173,7 @@ nav.tabs button.on{color:var(--teal)}
         <div class="row" id="waAlt" style="margin-top:8px;display:none"><button class="btn" id="waShare">Bagikan manual</button><button class="btn" id="waText">Kirim teks saja</button></div>
         <p class="note" id="waAltNote" style="display:none">WhatsApp tidak terbuka? Pakai <b>Bagikan manual</b> lalu pilih WhatsApp dan kontaknya.</p>
       </div>
-      <div class="prev"><img id="prevImg" alt="Pratinjau slip gaji"></div>
+      <div class="prev"><p class="note" id="prev1L" hidden style="margin:0 0 6px">Halaman 1 · Slip gaji</p><img id="prevImg" alt="Pratinjau slip gaji"><div id="prev2W" hidden style="margin-top:14px"><p class="note" style="margin:0 0 6px">Halaman 2 · Lampiran bukti transfer</p><img id="prevImg2" alt="Pratinjau lampiran bukti transfer"></div></div>
     </div>
   </section>
 
@@ -378,7 +378,7 @@ function drawElegant(d){
  const W=1080,P=100,A=co.aksen||'#8a6d3b',INK='#1c2541',MU='#6b6f7b',HL='#e6dfd2',BG='#fffdf8';
  const hasLogo=!!(logoImg&&logoImg.naturalWidth);const lh=hasLogo?180:0,lw=hasLogo?Math.min(520,lh*logoImg.naturalWidth/logoImg.naturalHeight):0,lhh=hasLogo?lw*logoImg.naturalHeight/logoImg.naturalWidth:0;
  const transfer=d.pay.metode!=='tunai',nRows=Math.max(d.inn.length,d.out.length,1);
- const useProof=proof&&transfer;const pw=W-2*P;const ph=useProof?Math.min(900,Math.round(pw*proof.height/proof.width)):0;const pwd=useProof?Math.round(ph*proof.width/proof.height):0;
+ const useProof=false;const pw=W-2*P;const ph=useProof?Math.min(900,Math.round(pw*proof.height/proof.width)):0;const pwd=useProof?Math.round(ph*proof.width/proof.height):0;
  const infoRows=transfer?4:3;
  const H=100+(hasLogo?lhh+34:0)+170+120+infoRows*92+40+78+nRows*52+80+60+250+50+200+(useProof?130+ph:0)+100;
  cv.height=H;cx.textBaseline='alphabetic';cx.textAlign='left';
@@ -417,7 +417,7 @@ function drawElegant(d){
  [[xs[0]+cw/2,'PENERIMA',d.e.nama,d.e.jab||''],[xs[1]+cw/2,'DISETUJUI OLEH',co.ttd||'',co.jab||'']].forEach(([x,lab,name,role])=>{cx.fillStyle=MU;cx.font=`600 15px ${SANS}`;spaced(lab,x,y,2.6,'center');cx.fillStyle=INK;cx.fillRect(x-140,y+120,280,1.2);cx.font=`600 24px ${SERIF}`;cx.textAlign='center';cx.fillText(name,x,y+156,cw);cx.fillStyle=MU;cx.font=`400 18px ${SANS}`;cx.fillText(role,x,y+184,cw);cx.textAlign='left'});
  y+=240;
  if(useProof){cx.fillStyle=A;cx.font=`700 17px ${SANS}`;spaced('BUKTI TRANSFER',W/2,y+20,3.2,'center');const x0=P+(pw-pwd)/2;cx.drawImage(proof,x0,y+50,pwd,ph);cx.strokeStyle=HL;cx.lineWidth=2;cx.strokeRect(x0,y+50,pwd,ph);y+=130+ph}
- cx.fillStyle=MU;cx.font=`600 13px ${SANS}`;spaced('DOKUMEN RAHASIA  ·  DIBUAT DENGAN GAJIAN',W/2,H-74,2.4,'center');
+ cx.fillStyle=MU;cx.font=`600 13px ${SANS}`;spaced((proof&&transfer?'HALAMAN 1 DARI 2  ·  ':'')+'DOKUMEN RAHASIA  ·  DIBUAT DENGAN GAJIAN',W/2,H-74,2.4,'center');
 }
 function accentFromLogo(im){try{const c=document.createElement('canvas'),s=Math.min(1,120/Math.max(im.width,im.height));c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
  const px=x.getImageData(0,0,c.width,c.height).data,bins=Array.from({length:24},()=>({n:0,r:0,g:0,b:0}));
@@ -432,12 +432,45 @@ $('#logoIn').addEventListener('change',ev=>{const f=ev.target.files[0];ev.target
   saveCo();setLogoUI();loadLogo();toast('Logo tersimpan'+(acc&&!co.aksenManual?' · warna aksen mengikuti logo':''))};im.onerror=()=>{URL.revokeObjectURL(url);toast('Gambar tidak bisa dibuka')};im.src=url});
 $('#logoDel').onclick=()=>{co.logo='';saveCo();setLogoUI();loadLogo();draw();toast('Logo dihapus')};
 
+/* ---------- halaman 2: lampiran bukti transfer ---------- */
+let PAGES=[];
+function drawProofPage(d){
+ const modern=(co.desain||'elegan')==='modern',W=1080,P=100,A=modern?'#0b5d63':(co.aksen||'#8a6d3b'),INK='#1c2541',MU='#6b6f7b',HL='#e6dfd2',BG=modern?'#ffffff':'#fffdf8';
+ const hasLogo=!!(logoImg&&logoImg.naturalWidth);const lw=hasLogo?Math.min(360,110*logoImg.naturalWidth/logoImg.naturalHeight):0,lhh=hasLogo?lw*logoImg.naturalHeight/logoImg.naturalWidth:0;
+ const pw=W-2*P;let pwd=pw,ph=Math.round(pw*proof.height/proof.width);if(ph>1700){ph=1700;pwd=Math.round(ph*proof.width/proof.height)}
+ const H=100+(hasLogo?lhh+28:0)+44+50+66+46+44+44+ph+150;
+ cv.height=H;cx.textBaseline='alphabetic';cx.textAlign='left';
+ cx.fillStyle=BG;cx.fillRect(0,0,W,H);
+ cx.strokeStyle=A;cx.lineWidth=2.5;cx.strokeRect(38,38,W-76,H-76);cx.globalAlpha=.55;cx.lineWidth=1;cx.strokeRect(50,50,W-100,H-100);cx.globalAlpha=1;
+ let y=100;if(hasLogo){cx.drawImage(logoImg,(W-lw)/2,y,lw,lhh);y+=lhh+28}
+ const nm=(co.nama||'Nama Perusahaan').toUpperCase();cx.fillStyle=INK;fitFont(nm,'600',30,SERIF,W-2*P-60);y+=32;spaced(nm,W/2,y,2.6,'center');
+ y+=40;cx.strokeStyle=A;cx.lineWidth=1.4;cx.beginPath();cx.moveTo(P+150,y);cx.lineTo(W/2-22,y);cx.moveTo(W/2+22,y);cx.lineTo(W-P-150,y);cx.stroke();
+ cx.save();cx.translate(W/2,y);cx.rotate(Math.PI/4);cx.fillStyle=A;cx.fillRect(-6,-6,12,12);cx.restore();
+ y+=60;cx.fillStyle=A;cx.font=`600 23px ${SANS}`;spaced('LAMPIRAN  ·  BUKTI TRANSFER',W/2,y,7,'center');
+ y+=46;cx.fillStyle=INK;cx.font=`italic 400 27px ${SERIF}`;cx.textAlign='center';cx.fillText('Slip gaji '+d.e.nama+' · Periode '+d.per,W/2,y,W-2*P);
+ const v=d.pay;y+=40;cx.fillStyle=MU;cx.font=`400 20px ${SANS}`;cx.fillText(['Transfer'+(v.bank?' '+v.bank:''),v.rek,v.an&&('a.n. '+v.an),rp(d.net)].filter(Boolean).join('  ·  '),W/2,y,W-2*P);cx.textAlign='left';
+ y+=40;const x0=P+(pw-pwd)/2;cx.drawImage(proof,x0,y,pwd,ph);cx.strokeStyle=HL;cx.lineWidth=2;cx.strokeRect(x0,y,pwd,ph);
+ cx.fillStyle=MU;cx.font=`600 13px ${SANS}`;spaced('HALAMAN 2 DARI 2  ·  DOKUMEN RAHASIA',W/2,H-74,2.4,'center');
+}
+const pageNames=d=>{const f=fname(d);return PAGES.length>1?[f.replace(/\.jpg$/,' - Hal 1 Slip.jpg'),f.replace(/\.jpg$/,' - Hal 2 Bukti transfer.jpg')]:[f]};
+const urlBlob=u=>{const bin=atob(u.split(',')[1]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})};
+function slipPdf(){const enc=s=>{const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i)&255;return a};
+ const parts=[],offs=[];let len=0;const push=a=>{parts.push(a);len+=a.length};const obj=(n,b)=>{offs[n]=len;push(enc(n+' 0 obj\n'));(Array.isArray(b)?b:[b]).forEach(x=>push(typeof x==='string'?enc(x):x));push(enc('\nendobj\n'))};
+ push(enc('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'));const n=PAGES.length,kids=PAGES.map((_,i)=>(3+i*3)+' 0 R').join(' ');
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`);
+ PAGES.forEach((p,i)=>{const b=i*3+3,bin=atob(p.url.split(',')[1]),img=enc(bin),Wp=595.28,Hp=+(Wp*p.h/p.w).toFixed(2),c=`q ${Wp} 0 0 ${Hp} 0 0 cm /Im0 Do Q`;
+  obj(b,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${Wp} ${Hp}] /Resources << /XObject << /Im0 ${b+1} 0 R >> >> /Contents ${b+2} 0 R >>`);
+  obj(b+1,[`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>\nstream\n`,img,'\nendstream']);
+  obj(b+2,[`<< /Length ${c.length} >>\nstream\n`,c,'\nendstream'])});
+ const total=3+n*3,xo=len;let x=`xref\n0 ${total}\n0000000000 65535 f \n`;for(let i=1;i<total;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+ push(enc(x+`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xo}\n%%EOF`));const out=new Uint8Array(len);let q=0;parts.forEach(a=>{out.set(a,q);q+=a.length});return out}
+
 /* ---------- gambar slip ke kanvas ---------- */
 const cv=$('#cv'),cx=cv.getContext('2d');
 function tglID(s){if(!s)return'-';const[y,m,d]=s.split('-').map(Number);return d+' '+BULAN[m-1]+' '+y}
 function draw(){const d=data(),W=1080,P=70,T='#14161a',M='#5b6670',TE='#0b5d63',L='#d6dcdd';
  if((co.desain||'elegan')!=='modern'){drawElegant(d)}else{
- const rows=Math.max(d.inn.length,1)+Math.max(d.out.length,1);const useProof=proof&&d.pay.metode==='transfer';const pw=W-2*P;const ph=useProof?Math.min(1500,Math.round(pw*proof.height/proof.width)):0;const pwd=useProof?Math.round(ph*proof.width/proof.height):0;const H=1400+rows*58+(useProof?130+ph:0);cv.height=H;
+ const rows=Math.max(d.inn.length,1)+Math.max(d.out.length,1);const useProof=false;const pw=W-2*P;const ph=useProof?Math.min(1500,Math.round(pw*proof.height/proof.width)):0;const pwd=useProof?Math.round(ph*proof.width/proof.height):0;const H=1400+rows*58+(useProof?130+ph:0);cv.height=H;
  cx.fillStyle='#fff';cx.fillRect(0,0,W,H);
  cx.fillStyle=TE;cx.fillRect(0,0,W,210);
  cx.fillStyle='#fff';cx.font='600 46px "Source Serif 4",Georgia,serif';cx.textBaseline='alphabetic';cx.fillText(co.nama||'Nama Perusahaan',P,98,W-2*P);
@@ -458,31 +491,39 @@ function draw(){const d=data(),W=1080,P=70,T='#14161a',M='#5b6670',TE='#0b5d63',
  y+=230;cx.textAlign='right';cx.fillStyle=M;cx.font='400 22px Inter,sans-serif';cx.fillText(tglID(d.tgl),W-P,y);
  cx.fillStyle=L;cx.fillRect(W-P-300,y+110,300,2);cx.fillStyle=T;cx.font='600 24px Inter,sans-serif';cx.fillText(co.ttd||'',W-P,y+146);cx.fillStyle=M;cx.font='400 21px Inter,sans-serif';cx.fillText(co.jab||'',W-P,y+176);cx.textAlign='left';
  if(useProof){const y0=y+236;cx.fillStyle=TE;cx.font='700 24px Inter,sans-serif';cx.fillText('BUKTI TRANSFER',P,y0);cx.fillRect(P,y0+16,W-2*P,3);cx.drawImage(proof,P+(pw-pwd)/2,y0+40,pwd,ph);cx.strokeStyle=L;cx.lineWidth=2;cx.strokeRect(P+(pw-pwd)/2,y0+40,pwd,ph)}
- cx.fillStyle=M;cx.font='400 18px Inter,sans-serif';cx.fillText('Dokumen ini dibuat dengan Gajian. Bersifat rahasia.',P,H-40);
+ cx.fillStyle=M;cx.font='400 18px Inter,sans-serif';cx.fillText((proof&&d.pay.metode==='transfer'?'Halaman 1 dari 2 · ':'')+'Dokumen ini dibuat dengan Gajian. Bersifat rahasia.',P,H-40);
  }
- $('#prevImg').src=cv.toDataURL('image/jpeg',.9);
+ PAGES=[{url:cv.toDataURL('image/jpeg',.92),w:cv.width,h:cv.height}];if(proof&&d.pay.metode==='transfer'){drawProofPage(d);PAGES.push({url:cv.toDataURL('image/jpeg',.92),w:cv.width,h:cv.height})}
+ $('#prevImg').src=PAGES[0].url;$('#prev1L').hidden=$('#prev2W').hidden=PAGES.length<2;if(PAGES[1])$('#prevImg2').src=PAGES[1].url;else $('#prevImg2').removeAttribute('src');
  $('#proofW').style.display=d.pay.metode==='transfer'?'':'none';$('#net').textContent=rp(d.net);$('#net').style.color=d.net<0?'var(--red)':'';$('#terb').textContent=terbilang(Math.max(d.net,0));
  const ok=normWa(d.e.wa).length>=10;$('#sendWa').href=ok?waUrl(d):'#';$('#sendWa').style.opacity=ok?'':'.5';$('#waNote').textContent=ok?'Akan dikirim ke +'+normWa(d.e.wa):'Pilih karyawan yang punya nomor WhatsApp.';
 }
 const fname=d=>('Slip Gaji '+d.e.nama+' '+d.per).replace(/[^\p{L}\d ._-]/gu,'')+'.jpg';
 const blob=()=>new Promise(r=>cv.toBlob(r,'image/jpeg',.92));
 let dl=null;
-async function saveJpg(){const d=data();if(window.Android){try{return !!Android.saveJpg(cv.toDataURL('image/jpeg',.92),fname(d))}catch(e){return false}}const b=await blob(),fn=fname(d);
- if(dl){try{await dl.save({filename:fn,data:b});return true}catch(e){if(e&&e.code==='declined')return false}}
- try{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();a.remove();return true}catch(e){toast('Unduhan tidak didukung di tampilan ini');return false}}
-$('#dlJpg').onclick=async()=>{draw();recordSlip(true);if(await saveJpg())toast('Slip JPG diunduh & tercatat di rekap')};
+async function saveJpg(){const d=data(),names=pageNames(d);let ok=true;
+ for(let i=0;i<PAGES.length;i++){const u=PAGES[i].url,fn=names[i];
+  if(window.Android){try{ok=!!Android.saveJpg(u,fn)&&ok}catch(e){ok=false}continue}
+  const b=urlBlob(u);if(dl){try{await dl.save({filename:fn,data:b});continue}catch(e){if(e&&e.code==='declined')return false}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();a.remove()}catch(e){toast('Unduhan tidak didukung di tampilan ini');return false}}
+ return ok}
+$('#dlPdf').onclick=async()=>{draw();recordSlip(true);const d=data(),bytes=slipPdf(),fn=fname(d).replace(/\.jpg$/,'.pdf');
+ if(window.Android&&Android.saveBinary){let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));try{Android.saveBinary(btoa(bin),fn,'application/pdf')}catch(e){toast('Gagal menyimpan: '+e.message)}return}
+ const b=new Blob([bytes],{type:'application/pdf'});if(dl){try{await dl.save({filename:fn,data:b});toast('PDF slip diunduh ('+PAGES.length+' halaman)');return}catch(e){if(e&&e.code==='declined')return}}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();a.remove()}catch(e){toast('Unduhan tidak didukung di tampilan ini')}};
+$('#dlJpg').onclick=async()=>{draw();recordSlip(true);if(await saveJpg())toast((PAGES.length>1?'2 halaman JPG':'Slip JPG')+' diunduh & tercatat di rekap')};
 function waMsg(d){const L=[];const head=(co.pesan||'').replace(/\{nama\}/g,d.e.nama).replace(/\{periode\}/g,d.per).replace(/\{total\}/g,rp(d.net));
  L.push(head,'','*SLIP GAJI '+d.per.toUpperCase()+'*',co.nama||'','','Nama: '+d.e.nama);if(d.e.jab)L.push('Jabatan: '+d.e.jab);L.push('Cabang: '+(d.cab?d.cab.nama:'Pusat'));if(d.e.nik)L.push('NIK: '+d.e.nik);
  L.push('Tanggal dibayar: '+tglID(d.tgl),'','*Pendapatan*');d.inn.forEach(([l,v])=>L.push('• '+l+': '+rp(v)));L.push('Total pendapatan: '+rp(d.ti));
  if(d.out.length){L.push('','*Potongan*');d.out.forEach(([l,v])=>L.push('• '+l+': -'+rp(v)));L.push('Total potongan: -'+rp(d.to))}
  L.push('','*GAJI BERSIH: '+rp(d.net)+'*','_'+terbilang(Math.max(d.net,0))+'_','');
  const v=d.pay;L.push(v.metode==='tunai'?'Pembayaran: Tunai':'Pembayaran: Transfer'+(v.bank?' '+v.bank:'')+(v.rek?' '+v.rek:'')+(v.an?' a.n. '+v.an:''));
- if(proof&&v.metode==='transfer')L.push('Bukti transfer terlampir di slip.');
+ if(proof&&v.metode==='transfer')L.push('Bukti transfer terlampir di halaman 2.');
  return L.join('\n')}
 const waUrl=d=>'https://wa.me/'+normWa(d.e.wa)+'?text='+encodeURIComponent(waMsg(d));
 $('#sendWa').addEventListener('click',ev=>{draw();const d=data();if(normWa(d.e.wa).length<10){ev.preventDefault();toast('Karyawan belum punya nomor WhatsApp');return}
  recordSlip(true);
- if(window.Android){ev.preventDefault();toast('Menyiapkan slip…');setTimeout(()=>{try{Android.sendWa(cv.toDataURL('image/jpeg',.92),fname(d),normWa(d.e.wa),waMsg(d))}catch(e){toast('Gagal membuka WhatsApp: '+e.message)}},30);return}
+ if(window.Android){ev.preventDefault();toast('Menyiapkan slip…');setTimeout(()=>{try{if(PAGES.length>1&&Android.sendWaMulti)Android.sendWaMulti(JSON.stringify(PAGES.map(p=>p.url)),JSON.stringify(pageNames(d)),normWa(d.e.wa),waMsg(d));else Android.sendWa(PAGES[0].url,fname(d),normWa(d.e.wa),waMsg(d))}catch(e){toast('Gagal membuka WhatsApp: '+e.message)}},30);return}
  $('#sendWa').href=waUrl(d);
  let copied=false;
  try{if(navigator.clipboard&&window.ClipboardItem){const png=new Promise(r=>cv.toBlob(r,'image/png'));navigator.clipboard.write([new ClipboardItem({'image/png':png})]).then(()=>{copied=true}).catch(()=>{})}}catch(e){}
@@ -648,7 +689,7 @@ document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dat
 
 setPay('s',{metode:'transfer'});setPay('e',{metode:'transfer'});fillCo();renderEmps();fillDefaults();
 if(window.Android){$('#waAlt').style.display='flex';$('#waAltNote').style.display='block';
- $('#waShare').onclick=()=>{draw();recordSlip(true);const d=data();try{Android.shareImage(cv.toDataURL('image/jpeg',.92),fname(d),waMsg(d))}catch(e){toast('Gagal membagikan: '+e.message)}};
+ $('#waShare').onclick=()=>{draw();recordSlip(true);const d=data();try{if(PAGES.length>1&&Android.shareImages)Android.shareImages(JSON.stringify(PAGES.map(p=>p.url)),JSON.stringify(pageNames(d)),waMsg(d));else Android.shareImage(PAGES[0].url,fname(d),waMsg(d))}catch(e){toast('Gagal membagikan: '+e.message)}};
  $('#waText').onclick=()=>{draw();const d=data();if(normWa(d.e.wa).length<10){toast('Karyawan belum punya nomor WhatsApp');return}try{Android.openUrl(waUrl(d))}catch(e){toast('Gagal membuka: '+e.message)}}}
 window.gajianBack=()=>{if($('#dlg').classList.contains('on')){closeDlg();return true}const sp=document.getElementById('splash');if(!sp.hidden)return 'exit';if(!$('#v-karyawan').classList.contains('on')){show('karyawan');return true}window.gajianClose();return true};
 document.fonts?.ready.then(draw);draw();

@@ -383,6 +383,79 @@ public class MainActivity extends Activity {
             }
         }
 
+        private java.util.ArrayList<Uri> writeAll(String dataJson, String namesJson) throws Exception {
+            org.json.JSONArray d = new org.json.JSONArray(dataJson), n = new org.json.JSONArray(namesJson);
+            java.util.ArrayList<Uri> uris = new java.util.ArrayList<>();
+            for (int i = 0; i < d.length(); i++) {
+                File f = writeCache(decode(d.getString(i)), n.optString(i, "Slip Gaji " + (i + 1) + ".jpg"));
+                uris.add(FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f));
+            }
+            return uris;
+        }
+
+        private Intent multiIntent(java.util.ArrayList<Uri> uris, String text) {
+            Intent i = new Intent(Intent.ACTION_SEND_MULTIPLE);
+            i.setType("image/jpeg");
+            i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+            i.putExtra(Intent.EXTRA_TEXT, text);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            return i;
+        }
+
+        @JavascriptInterface
+        public void sendWaMulti(String dataJson, String namesJson, String phone, String text) {
+            final java.util.ArrayList<Uri> uris;
+            try {
+                uris = writeAll(dataJson, namesJson);
+            } catch (Exception e) {
+                toast("Gagal menyiapkan slip: " + e.getMessage());
+                return;
+            }
+            final String digits = phone == null ? "" : phone.replaceAll("\\D", "");
+            runOnUiThread(() -> {
+                try {
+                    for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+                        Intent base = multiIntent(uris, text);
+                        base.setPackage(pkg);
+                        Intent direct = new Intent(base);
+                        if (!digits.isEmpty()) direct.putExtra("jid", digits + "@s.whatsapp.net");
+                        try {
+                            startActivity(direct);
+                            Toast.makeText(MainActivity.this, "Membuka WhatsApp… (2 halaman)", Toast.LENGTH_SHORT).show();
+                            armFallback(base, "Pilih kontak +" + digits + " di WhatsApp, lalu kirim");
+                            return;
+                        } catch (ActivityNotFoundException ignored) {
+                        }
+                    }
+                    Intent c = Intent.createChooser(multiIntent(uris, text), "Kirim slip gaji");
+                    c.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(c);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Gagal membuka WhatsApp: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void shareImages(String dataJson, String namesJson, String text) {
+            final java.util.ArrayList<Uri> uris;
+            try {
+                uris = writeAll(dataJson, namesJson);
+            } catch (Exception e) {
+                toast("Gagal menyiapkan slip: " + e.getMessage());
+                return;
+            }
+            runOnUiThread(() -> {
+                try {
+                    Intent c = Intent.createChooser(multiIntent(uris, text), "Kirim slip gaji");
+                    c.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(c);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Gagal membagikan: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
         @JavascriptInterface
         public void exitApp() {
             runOnUiThread(MainActivity.this::finish);
